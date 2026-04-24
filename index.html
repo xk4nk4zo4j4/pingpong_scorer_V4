@@ -3,17 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>桌球計分</title>
+<title>桌球計分 V5</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
   width: 100%; height: 100%;
-  background: #000;
-  overflow: hidden;
+  background: #000; overflow: hidden;
   font-family: 'Segoe UI', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-
 #video {
   position: fixed; inset: 0;
   width: 100%; height: 100%;
@@ -25,27 +23,13 @@ html, body {
 #canvas-overlay {
   position: fixed; inset: 0;
   width: 100%; height: 100%;
-  pointer-events: none;
-  z-index: 1;
+  pointer-events: none; z-index: 1;
 }
 #roi-canvas { display: none; }
 
-/* Confetti canvas */
-#confetti-canvas {
-  position: fixed; inset: 0;
-  width: 100%; height: 100%;
-  pointer-events: none;
-  z-index: 45;
-  opacity: 0;
-  transition: opacity 0.3s;
-}
-#confetti-canvas.show { opacity: 1; }
-
 #scores {
   position: fixed; inset: 0;
-  display: flex;
-  z-index: 10;
-  pointer-events: none;
+  display: flex; z-index: 10; pointer-events: none;
 }
 .half {
   flex: 1;
@@ -56,35 +40,38 @@ html, body {
   content: '';
   position: absolute;
   left: 50%; top: 10%; height: 80%;
-  width: 1px;
-  background: rgba(255,255,255,0.12);
+  width: 1px; background: rgba(255,255,255,0.12);
   transform: translateX(-50%);
 }
-
 .score-num {
   font-size: clamp(6rem, 22vw, 18rem);
   font-weight: 900; line-height: 1;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-  user-select: none;
-  transition: opacity 0.3s;
+  letter-spacing: -0.02em; user-select: none;
 }
 #left-score  { color: #f59e0b; text-shadow: 0 0 60px rgba(245,158,11,0.5); }
 #right-score { color: #60a5fa; text-shadow: 0 0 60px rgba(96,165,250,0.5); }
-
 .score-num.bump { animation: bump 0.35s cubic-bezier(0.34,1.56,0.64,1); }
 @keyframes bump { 0%{transform:scale(1)} 50%{transform:scale(1.2)} 100%{transform:scale(1)} }
-
 .half.flash-left  { animation: flash-gold 0.5s ease-out; }
 .half.flash-right { animation: flash-blue 0.5s ease-out; }
 @keyframes flash-gold { 0%{background:rgba(245,158,11,0.2)} 100%{background:transparent} }
 @keyframes flash-blue { 0%{background:rgba(96,165,250,0.2)}  100%{background:transparent} }
-
 .cooldown-bar {
   position: absolute; bottom: 0; left: 0; right: 0;
   height: 4px; background: #a855f7;
   width: 0%; opacity: 0; border-radius: 2px;
 }
+
+#roi-box-left, #roi-box-right {
+  position: fixed;
+  top: 0; height: 100%;
+  width: 50%;
+  border: 1px dashed rgba(255,255,255,0.06);
+  pointer-events: none; z-index: 2;
+}
+#roi-box-left  { left: 0; }
+#roi-box-right { right: 0; }
 
 #gesture-hint {
   position: fixed; z-index: 30;
@@ -113,7 +100,7 @@ html, body {
 .set-pip { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.2); }
 .set-pip.left  { background: #f59e0b; border-color: #f59e0b; }
 .set-pip.right { background: #60a5fa; border-color: #60a5fa; }
-.hud-btns { display: flex; gap: 0.4rem; }
+.hud-btns { display: flex; gap: 0.4rem; align-items: center; }
 .hud-btn {
   padding: 0.2rem 0.65rem; border-radius: 0.4rem;
   font-size: 0.72rem; font-weight: 600;
@@ -124,6 +111,20 @@ html, body {
 .hud-btn:hover { background: rgba(255,255,255,0.15); color: #fff; }
 .hud-btn.primary { background: #3b82f6; color: #fff; border-color: #3b82f6; }
 .hud-btn.primary:hover { background: #2563eb; }
+
+#voice-toggle {
+  display: flex; align-items: center; gap: 0.35rem;
+  padding: 0.2rem 0.65rem; border-radius: 0.4rem;
+  font-size: 0.72rem; font-weight: 600;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.4);
+  cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  user-select: none;
+}
+#voice-toggle.on { border-color: #22c55e; background: rgba(34,197,94,0.12); color: #22c55e; }
+.voice-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+#voice-toggle.on .voice-dot { animation: pulse 1.2s ease-in-out infinite; }
+
 #cam-dot {
   width: 7px; height: 7px; border-radius: 50%;
   background: #ef4444; display: inline-block;
@@ -131,34 +132,36 @@ html, body {
 #cam-dot.on { background: #22c55e; animation: pulse 1.5s ease-in-out infinite; }
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
 
-#roi-left-badge, #roi-right-badge {
+#badge-left, #badge-right {
   position: fixed; bottom: 0.5rem; z-index: 25;
   font-size: 0.6rem; padding: 0.15rem 0.5rem;
   border-radius: 9999px; pointer-events: none;
-  background: rgba(0,0,0,0.6); border: 1px solid;
-  transition: all 0.2s;
+  background: rgba(0,0,0,0.6); border: 1px solid; transition: all 0.2s;
 }
-#roi-left-badge  { left: 0.75rem;  color: #f59e0b; border-color: rgba(245,158,11,0.4); }
-#roi-right-badge { right: 0.75rem; color: #60a5fa; border-color: rgba(96,165,250,0.4); }
-#roi-left-badge.active  { background: rgba(245,158,11,0.2); border-color: #f59e0b; }
-#roi-right-badge.active { background: rgba(96,165,250,0.2); border-color: #60a5fa; }
+#badge-left  { left: 0.75rem;  color: #f59e0b; border-color: rgba(245,158,11,0.3); }
+#badge-right { right: 0.75rem; color: #60a5fa; border-color: rgba(96,165,250,0.3); }
+#badge-left.active  { background: rgba(245,158,11,0.2); border-color: #f59e0b; }
+#badge-right.active { background: rgba(96,165,250,0.2); border-color: #60a5fa; }
 
-/* Setup modal */
 #setup-modal {
   position: fixed; inset: 0; z-index: 100;
   background: rgba(0,0,0,0.92);
-  display: flex; align-items: center; justify-content: center;
+  display: flex; align-items: flex-start; justify-content: center;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 2rem 0;
 }
 .modal-box {
   background: #111827; border: 1px solid #2d3f52; border-radius: 1rem;
   padding: 2rem; width: min(420px,90vw);
   display: flex; flex-direction: column; gap: 1.2rem; color: #e8f0fe;
+  overflow-y: auto; max-height: 85vh;
+  -webkit-overflow-scrolling: touch;
 }
 .modal-title { font-size: 1.4rem; font-weight: 800; display: flex; align-items: center; gap: 0.6rem; }
 .modal-label { font-size: 0.72rem; font-weight: 700; color: #8ba3c0; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.4rem; }
 .opt-row { display: flex; gap: 0.4rem; }
 .opt-btn {
-  flex: 1; padding: 0.55rem 0.5rem; border-radius: 0.5rem;
+  flex: 1; padding: 0.45rem 0.4rem; border-radius: 0.5rem;
   border: 1.5px solid #2d3f52; background: #1e2d3d; color: #8ba3c0;
   font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.15s; text-align: center;
 }
@@ -168,11 +171,80 @@ html, body {
 .slider-row input[type=range] { flex: 1; accent-color: #3b82f6; }
 .slider-val { font-size: 0.82rem; color: #8ba3c0; min-width: 2ch; }
 .modal-note { font-size: 0.68rem; color: #4a6480; }
+.voice-option {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.65rem 0.75rem; border-radius: 0.5rem;
+  border: 1.5px solid #2d3f52; background: #1e2d3d;
+  cursor: pointer; transition: all 0.15s;
+}
+.voice-option:hover { border-color: #3b82f6; }
+.voice-option.sel { border-color: #22c55e; background: rgba(34,197,94,0.08); }
+.voice-option-label { font-size: 0.85rem; font-weight: 600; color: #8ba3c0; display: flex; align-items: center; gap: 0.5rem; }
+.voice-option.sel .voice-option-label { color: #22c55e; }
+.voice-toggle-pill {
+  width: 34px; height: 18px; border-radius: 9999px;
+  background: #2d3f52; position: relative; transition: background 0.2s; flex-shrink: 0;
+}
+.voice-option.sel .voice-toggle-pill { background: #22c55e; }
+.voice-toggle-pill::after {
+  content: ''; position: absolute;
+  width: 13px; height: 13px; border-radius: 50%;
+  background: #fff; top: 2.5px; left: 3px; transition: transform 0.2s;
+}
+.voice-option.sel .voice-toggle-pill::after { transform: translateX(15px); }
 .start-btn {
-  width: 100%; padding: 0.9rem; border-radius: 0.75rem;
-  background: #3b82f6; color: #fff; font-size: 0.95rem; font-weight: 800; border: none; cursor: pointer;
+  width: 100%; padding: 0.75rem; border-radius: 0.75rem;
+  background: #3b82f6; color: #fff; font-size: 0.9rem; font-weight: 800; border: none; cursor: pointer;
+  flex-shrink: 0;
 }
 .start-btn:hover { background: #2563eb; }
+
+#winner-overlay {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(0,0,0,0.88);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.2rem; opacity: 0; pointer-events: none; transition: opacity 0.5s;
+}
+#winner-overlay.show { opacity: 1; pointer-events: all; }
+#winner-emoji { font-size: 5rem; }
+#winner-text  { font-size: clamp(1.5rem,4vw,2.5rem); font-weight: 900; color: #fff; }
+#winner-sub   { font-size: 1rem; color: #8ba3c0; }
+#btn-new-game {
+  margin-top: 0.5rem; padding: 0.7rem 2rem;
+  font-size: 0.95rem; font-weight: 700;
+  background: #3b82f6; color: #fff; border: none; border-radius: 0.75rem; cursor: pointer;
+}
+#btn-new-game:hover { background: #2563eb; }
+
+/* Rotate prompt overlay */
+#rotate-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.95);
+  display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.2rem;
+}
+#rotate-overlay.show { display: flex; }
+#rotate-icon { font-size: 4rem; animation: rotate-hint 1.5s ease-in-out infinite; }
+@keyframes rotate-hint {
+  0%   { transform: rotate(0deg); }
+  40%  { transform: rotate(90deg); }
+  60%  { transform: rotate(90deg); }
+  100% { transform: rotate(0deg); }
+}
+#rotate-text { font-size: 1.1rem; font-weight: 700; color: #fff; text-align: center; }
+#rotate-sub  { font-size: 0.8rem; color: #6b7280; }
+
+/* Confetti canvas */
+#confetti-canvas {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 46;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+#confetti-canvas.show { opacity: 1; }
 
 /* Set win celebration overlay */
 #set-win-overlay {
@@ -197,24 +269,6 @@ html, body {
   animation: blink 1.2s ease-in-out infinite;
 }
 @keyframes blink { 0%,100%{opacity:0.4} 50%{opacity:1} }
-
-/* Match winner overlay */
-#winner-overlay {
-  position: fixed; inset: 0; z-index: 50;
-  background: rgba(0,0,0,0.88);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 1.2rem; opacity: 0; pointer-events: none; transition: opacity 0.5s;
-}
-#winner-overlay.show { opacity: 1; pointer-events: all; }
-#winner-emoji { font-size: 5rem; }
-#winner-text  { font-size: clamp(1.5rem,4vw,2.5rem); font-weight: 900; color: #fff; }
-#winner-sub   { font-size: 1rem; color: #8ba3c0; }
-#btn-new-game {
-  margin-top: 0.5rem; padding: 0.7rem 2rem;
-  font-size: 0.95rem; font-weight: 700;
-  background: #3b82f6; color: #fff; border: none; border-radius: 0.75rem; cursor: pointer;
-}
-#btn-new-game:hover { background: #2563eb; }
 </style>
 </head>
 <body>
@@ -223,6 +277,10 @@ html, body {
 <canvas id="canvas-overlay"></canvas>
 <canvas id="roi-canvas"></canvas>
 <canvas id="confetti-canvas"></canvas>
+
+
+<div id="roi-box-left"></div>
+<div id="roi-box-right"></div>
 
 <div id="scores">
   <div class="half" id="left-half">
@@ -242,20 +300,24 @@ html, body {
     <div class="set-pip-row" id="sets-display"></div>
   </div>
   <div class="hud-btns">
+    <div id="voice-toggle" onclick="toggleVoice()" title="語音播報">
+      <div class="voice-dot"></div>
+      <span id="voice-label">語音 OFF</span>
+    </div>
     <button class="hud-btn" onclick="undoPoint()">↩ 撤銷</button>
     <button class="hud-btn" onclick="resetGame()">重置</button>
     <button class="hud-btn primary" onclick="goFullscreen()">⛶ 全螢幕</button>
   </div>
 </div>
 
-<div id="roi-left-badge">✌️ 左偵測中</div>
-<div id="roi-right-badge">✌️ 右偵測中</div>
+<div id="badge-left">✌️👍 左偵測中</div>
+<div id="badge-right">✌️👍 右偵測中</div>
 
 <div id="gesture-hint">
   <div id="gesture-hint-text">+1</div>
 </div>
 
-<!-- Set win celebration (stays until gesture/tap) -->
+
 <div id="set-win-overlay">
   <div id="set-win-banner">
     <div id="set-win-title"></div>
@@ -264,7 +326,6 @@ html, body {
   <div id="set-win-prompt">✌️ 做手勢或點擊畫面繼續下一局</div>
 </div>
 
-<!-- Match winner -->
 <div id="winner-overlay">
   <div id="winner-emoji">🏆</div>
   <div id="winner-text"></div>
@@ -291,9 +352,17 @@ html, body {
         <span style="font-size:.72rem;color:#4a6480">高</span>
         <span class="slider-val" id="sens-val">2</span>
       </div>
-      <div class="modal-note">偵測到 ✌️ 後計分 +1，冷卻 3 秒｜11 分制，多兩分勝出</div>
+      <div class="modal-note">偵測到 ✌️ 👍 後計分 +1，冷卻 3 秒</div>
     </div>
-    <button class="start-btn" onclick="startGame()">📷 開啟鏡頭並開始</button>
+    <div>
+      <div class="modal-label">語音播報</div>
+      <div class="voice-option sel" id="modal-voice-toggle" onclick="toggleModalVoice()">
+        <span class="voice-option-label">🔊 得分後自動播報比分（英文）</span>
+        <div class="voice-toggle-pill"></div>
+      </div>
+      <div class="modal-note" style="margin-top:.4rem">例：4:3 → "four three"　請確認響鈴撥片未靜音</div>
+    </div>
+    <button class="start-btn" id="start-btn" onclick="startGame()">📷 開啟鏡頭並開始</button>
   </div>
 </div>
 
@@ -302,46 +371,115 @@ html, body {
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 
 <script>
-const WIN_SETS = {3:2, 5:3, 7:4};
-const COOLDOWN = 3000;
-const PTS = 11;
-
-let cfg = { maxSets: 3, sens: 2 };
-let st = newState();
-
-// Set-win celebration state
-let setWinPending = false;
-let setWinSide = null;
-let confettiAnim = null;
-
-function newState() {
-  return { ls:0, rs:0, lSets:0, rSets:0, set:1, history:[], cdL:false, cdR:false, over:false };
+const WIN_SETS={3:2,5:3,7:4};
+const COOLDOWN=3000;
+let cfg={mode:'singles',maxSets:3,pts:11,sens:2,voice:true};
+let st=newState();
+function newState(){
+  return{ls:0,rs:0,lSets:0,rSets:0,set:1,serveLeft:true,history:[],cdL:false,cdR:false,over:false};
 }
 
-document.getElementById('sens-slider').addEventListener('input', function() {
-  cfg.sens = +this.value;
-  document.getElementById('sens-val').textContent = this.value;
+/* ── iOS AUDIO UNLOCK ──
+   Must be called inside a user-gesture handler (tap/click).
+   Resumes AudioContext + fires a silent SpeechSynthesisUtterance
+   to whitelist speechSynthesis for subsequent auto calls on iOS.
+*/
+let audioCtx = null;
+let speechUnlocked = false;
+
+function unlockAudio() {
+  // AudioContext unlock
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  // Synchronous warm-up: iOS needs speak() called at least once during a
+  // user gesture before it allows subsequent auto calls.
+  // Fire TWO utterances: a silent one to unlock, then a real one to warm up
+  // the synthesis engine. Both must be synchronous within the gesture handler.
+  if (window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+    const silent = new SpeechSynthesisUtterance(' ');
+    silent.volume = 0;
+    silent.lang = 'en-US';
+    silent.rate = 0.9;
+    window.speechSynthesis.speak(silent);
+    speechUnlocked = true;
+  }
+}
+
+document.getElementById('sens-slider').addEventListener('input',function(){
+  cfg.sens=+this.value;
+  document.getElementById('sens-val').textContent=this.value;
 });
-function pick(el, group, val) {
+function pick(el,group,val){
   document.querySelectorAll(`[data-${group}]`).forEach(b=>b.classList.remove('sel'));
   el.classList.add('sel');
-  if(group==='sets') cfg.maxSets = +val;
+  if(group==='mode') cfg.mode=val;
+  if(group==='sets') cfg.maxSets=+val;
+  if(group==='pts')  cfg.pts=+val;
 }
 
-function startGame() {
-  st = newState();
-  document.getElementById('setup-modal').style.display = 'none';
+function toggleModalVoice(){
+  cfg.voice=!cfg.voice;
+  document.getElementById('modal-voice-toggle').classList.toggle('sel',cfg.voice);
+  syncVoiceHUD();
+}
+function toggleVoice(){
+  cfg.voice=!cfg.voice;
+  document.getElementById('modal-voice-toggle').classList.toggle('sel',cfg.voice);
+  syncVoiceHUD();
+  // If turning ON: warm up synchronously right now inside the tap gesture
+  if(cfg.voice && window.speechSynthesis){
+    window.speechSynthesis.cancel();
+    const warmup = new SpeechSynthesisUtterance(' ');
+    warmup.volume = 0;
+    warmup.lang = 'en-US';
+    warmup.rate = 0.9;
+    window.speechSynthesis.speak(warmup);
+    speechUnlocked = true;
+  }
+}
+function syncVoiceHUD(){
+  const el=document.getElementById('voice-toggle');
+  el.classList.toggle('on',cfg.voice);
+  document.getElementById('voice-label').textContent=cfg.voice?'語音 ON':'語音 OFF';
+}
+
+const ONES=['zero','one','two','three','four','five','six','seven','eight','nine',
+            'ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen',
+            'seventeen','eighteen','nineteen','twenty','twenty one'];
+function numWord(n){ return ONES[n]||String(n); }
+
+function speakScore(ls,rs){
+  if(!cfg.voice||!window.speechSynthesis) return;
+  // Must call speak() synchronously — any setTimeout breaks iOS gesture context
+  window.speechSynthesis.cancel();
+  const utt=new SpeechSynthesisUtterance(`${numWord(ls)} ${numWord(rs)}`);
+  utt.lang='en-US';
+  utt.rate=0.9;
+  utt.pitch=1.0;
+  utt.volume=1.0;
+  window.speechSynthesis.speak(utt);
+}
+
+function startGame(){
+  unlockAudio();
+  lockOrientation();
+  gameStarted = true;
+  checkOrientation();
+  st=newState();
+  document.getElementById('setup-modal').style.display='none';
+  syncVoiceHUD();
   render();
   initCamera();
 }
 
-function addPoint(side) {
+function addPoint(side){
+  if(setWinPending){advanceSet();return;}
   if(st.over) return;
-  if(setWinPending) {
-    // any gesture = advance to next set
-    advanceSet();
-    return;
-  }
   if(side==='left'&&st.cdL) return;
   if(side==='right'&&st.cdR) return;
   st.history.push(JSON.parse(JSON.stringify(st)));
@@ -351,370 +489,328 @@ function addPoint(side) {
   animateScore(side);
   showHint(side);
   cooldown(side);
+  speakScore(st.ls,st.rs);
 }
+// Set-win state
+let setWinPending=false;
+let confettiAnim=null;
 
-function checkSet() {
-  const need = WIN_SETS[cfg.maxSets];
-  let w = null;
-  if(st.ls >= PTS && st.ls - st.rs >= 2) w = 'left';
-  else if(st.rs >= PTS && st.rs - st.ls >= 2) w = 'right';
+function checkSet(){
+  const p=cfg.pts,need=WIN_SETS[cfg.maxSets];
+  let w=null;
+  if(st.ls>=p&&st.ls-st.rs>=2) w='left';
+  else if(st.rs>=p&&st.rs-st.ls>=2) w='right';
   if(!w) return;
-
   if(w==='left') st.lSets++; else st.rSets++;
-
-  const matchOver = st.lSets >= need || st.rSets >= need;
-
-  if(matchOver) {
-    st.over = true;
-    setTimeout(() => {
-      startConfetti(w);
-      showSetWinBanner(w, true);
-    }, 400);
-  } else {
-    setTimeout(() => {
-      startConfetti(w);
-      showSetWinBanner(w, false);
-    }, 400);
-  }
+  const matchOver=st.lSets>=need||st.rSets>=need;
+  if(matchOver) st.over=true;
+  // Freeze: don't reset scores yet — show banner first
+  setTimeout(()=>{
+    startConfetti(w);
+    showSetWinBanner(w, matchOver);
+  },400);
 }
 
-// Show the "set win" freeze banner; matchOver=true means it's the final
-function showSetWinBanner(side, matchOver) {
-  setWinPending = true;
-  setWinSide = side;
-
-  const color = side==='left' ? '🟡' : '🔵';
-  const name  = side==='left' ? '左側' : '右側';
-  document.getElementById('set-win-title').textContent =
-    matchOver
-      ? `${color} ${name} 贏得比賽！🏆`
-      : `${color} ${name} 贏得第 ${st.set - 1 + (matchOver?0:0)} 局！`;
-
-  // recount current set number (already incremented lSets/rSets, set not yet bumped)
-  const setNum = st.lSets + st.rSets; // total sets played so far
-  if(!matchOver) {
-    document.getElementById('set-win-title').textContent =
-      `${color} ${name} 贏得第 ${setNum} 局！`;
+const CONFETTI_EMOJIS=['🎉','🎊','✨','🏓','⭐'];
+const CONFETTI_COLORS=['#f59e0b','#60a5fa','#a855f7','#34d399','#fb7185','#fbbf24'];
+function makeParticle(side){
+  const cvs=document.getElementById('confetti-canvas');
+  const w=cvs.width,h=cvs.height;
+  const x=side==='left'?Math.random()*w*0.5:w*0.5+Math.random()*w*0.5;
+  return{
+    x,y:-20,
+    vx:(Math.random()-0.5)*6,vy:Math.random()*4+2,
+    rot:Math.random()*Math.PI*2,rotV:(Math.random()-0.5)*0.2,
+    size:Math.random()*18+12,
+    emoji:Math.random()<0.4?CONFETTI_EMOJIS[Math.floor(Math.random()*CONFETTI_EMOJIS.length)]:null,
+    color:CONFETTI_COLORS[Math.floor(Math.random()*CONFETTI_COLORS.length)],
+    alpha:1,
+    shape:['rect','circle','triangle'][Math.floor(Math.random()*3)]
+  };
+}
+let particles=[];
+function startConfetti(side){
+  const cvs=document.getElementById('confetti-canvas');
+  cvs.width=window.innerWidth; cvs.height=window.innerHeight;
+  cvs.classList.add('show');
+  const cctx=cvs.getContext('2d');
+  particles=[];
+  for(let i=0;i<120;i++){const p=makeParticle(side);p.y=-Math.random()*200;particles.push(p);}
+  let spawnTimer=0,lastTime=performance.now();
+  function loop(now){
+    const dt=Math.min((now-lastTime)/16,3);lastTime=now;
+    cctx.clearRect(0,0,cvs.width,cvs.height);
+    spawnTimer+=dt;
+    if(spawnTimer<180&&particles.length<250) for(let i=0;i<3;i++) particles.push(makeParticle(side));
+    particles.forEach(p=>{
+      p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.rotV*dt;
+      p.vy+=0.12*dt;p.vx*=0.995;
+      if(p.y>cvs.height*0.75) p.alpha-=0.02*dt;
+      if(p.alpha<=0) return;
+      cctx.save();cctx.globalAlpha=Math.max(0,p.alpha);
+      cctx.translate(p.x,p.y);cctx.rotate(p.rot);
+      if(p.emoji){cctx.font=`${p.size}px serif`;cctx.fillText(p.emoji,-p.size/2,p.size/2);}
+      else{
+        cctx.fillStyle=p.color;
+        if(p.shape==='rect') cctx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2);
+        else if(p.shape==='circle'){cctx.beginPath();cctx.arc(0,0,p.size/3,0,Math.PI*2);cctx.fill();}
+        else{cctx.beginPath();cctx.moveTo(0,-p.size/2);cctx.lineTo(p.size/2,p.size/2);cctx.lineTo(-p.size/2,p.size/2);cctx.closePath();cctx.fill();}
+      }
+      cctx.restore();
+    });
+    particles=particles.filter(p=>p.alpha>0);
+    confettiAnim=requestAnimationFrame(loop);
   }
+  confettiAnim=requestAnimationFrame(loop);
+}
+function stopConfetti(){
+  if(confettiAnim){cancelAnimationFrame(confettiAnim);confettiAnim=null;}
+  const cvs=document.getElementById('confetti-canvas');
+  cvs.classList.remove('show');
+  cvs.getContext('2d').clearRect(0,0,cvs.width,cvs.height);
+  particles=[];
+}
 
-  document.getElementById('set-win-sub').textContent =
-    `比分 ${st.ls} : ${st.rs}　局數 ${st.lSets} : ${st.rSets}`;
-  document.getElementById('set-win-prompt').textContent =
-    matchOver
-      ? '✌️ 做手勢或點擊畫面開始新比賽'
-      : '✌️ 做手勢或點擊畫面繼續下一局';
-
-  const ov = document.getElementById('set-win-overlay');
+function showSetWinBanner(side,matchOver){
+  setWinPending=true;
+  const emoji=side==='left'?'🟡':'🔵';
+  const name=side==='left'?'左側':'右側';
+  const setNum=st.lSets+st.rSets;
+  document.getElementById('set-win-title').textContent=matchOver
+    ?`${emoji} ${name} 贏得比賽！🏆`
+    :`${emoji} ${name} 贏得第 ${setNum} 局！`;
+  document.getElementById('set-win-sub').textContent=`比分 ${st.ls} : ${st.rs}　局數 ${st.lSets} : ${st.rSets}`;
+  document.getElementById('set-win-prompt').textContent=matchOver
+    ?'✌️ 做手勢或點擊畫面開始新比賽'
+    :'✌️ 做手勢或點擊畫面繼續下一局';
+  const ov=document.getElementById('set-win-overlay');
   ov.classList.add('show');
-
-  // tap to continue
-  ov.addEventListener('click', onSetWinTap, {once: true});
+  ov.addEventListener('click',onSetWinTap,{once:true});
 }
-
-function onSetWinTap() {
-  if(!setWinPending) return;
-  advanceSet();
-}
-
-function advanceSet() {
-  if(!setWinPending) return;
-  setWinPending = false;
-
+function onSetWinTap(){if(setWinPending)advanceSet();}
+function advanceSet(){
+  if(!setWinPending)return;
+  setWinPending=false;
   stopConfetti();
-  document.getElementById('set-win-overlay').classList.remove('show');
-  document.getElementById('set-win-overlay').removeEventListener('click', onSetWinTap);
-
-  if(st.over) {
-    resetGame();
-    return;
-  }
-
-  // advance to next set
-  st.ls = 0; st.rs = 0;
-  st.set++;
-  st.history = [];
+  const ov=document.getElementById('set-win-overlay');
+  ov.classList.remove('show');
+  ov.removeEventListener('click',onSetWinTap);
+  if(st.over){resetGame();return;}
+  st.ls=0;st.rs=0;st.set++;st.serveLeft=!st.serveLeft;st.history=[];
   render();
 }
-
-function undoPoint() {
+function undoPoint(){
   if(setWinPending) return;
   if(!st.history.length) return;
-  const prev = st.history.pop(), h = st.history;
-  Object.assign(st, prev); st.history = h; render();
+  const prev=st.history.pop(),h=st.history;
+  Object.assign(st,prev);st.history=h;render();
 }
-
-function resetGame() {
+function resetGame(){
+  window.speechSynthesis&&window.speechSynthesis.cancel();
+  speechUnlocked=false;
+  audioCtx=null;
+  gameStarted=false;
   stopConfetti();
-  setWinPending = false;
+  setWinPending=false;
   document.getElementById('set-win-overlay').classList.remove('show');
+  document.getElementById('rotate-overlay').classList.remove('show');
   document.getElementById('winner-overlay').classList.remove('show');
-  st = newState();
-  document.getElementById('setup-modal').style.display = 'flex';
-  // reset sets default selection UI
-  document.querySelectorAll('[data-sets]').forEach(b => b.classList.remove('sel'));
-  document.querySelector(`[data-sets="${cfg.maxSets}"]`)?.classList.add('sel');
+  st=newState();
+  document.getElementById('setup-modal').style.display='flex';
   if(mpCam) mpCam.stop();
 }
-
-function render() {
-  document.getElementById('left-score').textContent  = st.ls;
-  document.getElementById('right-score').textContent = st.rs;
-  document.getElementById('game-label').textContent  = `第 ${st.set} 局`;
-  const c = document.getElementById('sets-display'); c.innerHTML = '';
+function render(){
+  document.getElementById('left-score').textContent=st.ls;
+  document.getElementById('right-score').textContent=st.rs;
+  document.getElementById('game-label').textContent=`第 ${st.set} 局`;
+  const c=document.getElementById('sets-display');c.innerHTML='';
   for(let i=0;i<st.lSets;i++){const d=document.createElement('div');d.className='set-pip left';c.appendChild(d);}
   for(let i=0;i<st.rSets;i++){const d=document.createElement('div');d.className='set-pip right';c.appendChild(d);}
 }
-
-function animateScore(side) {
-  const el = document.getElementById(side==='left'?'left-score':'right-score');
-  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
-  const half = document.getElementById(side==='left'?'left-half':'right-half');
-  half.classList.remove('flash-left','flash-right'); void half.offsetWidth;
+function animateScore(side){
+  const el=document.getElementById(side==='left'?'left-score':'right-score');
+  el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');
+  const half=document.getElementById(side==='left'?'left-half':'right-half');
+  half.classList.remove('flash-left','flash-right');void half.offsetWidth;
   half.classList.add(side==='left'?'flash-left':'flash-right');
 }
-function showHint(side) {
-  document.getElementById('gesture-hint-text').textContent = (side==='left'?'🟡':'🔵')+' +1';
-  const h = document.getElementById('gesture-hint');
-  h.classList.add('show'); setTimeout(()=>h.classList.remove('show'), 1200);
+function showHint(side){
+  document.getElementById('gesture-hint-text').textContent=(side==='left'?'🟡':'🔵')+' +1';
+  const h=document.getElementById('gesture-hint');
+  h.classList.add('show');setTimeout(()=>h.classList.remove('show'),1200);
 }
-function cooldown(side) {
-  const key = side==='left'?'cdL':'cdR';
-  const bar = document.getElementById(side==='left'?'cd-left':'cd-right');
-  st[key] = true;
-  bar.style.opacity='1'; bar.style.transition='none'; bar.style.width='100%';
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    bar.style.transition=`width ${COOLDOWN}ms linear`; bar.style.width='0%';
-  }));
-  setTimeout(()=>{ st[key]=false; bar.style.opacity='0'; }, COOLDOWN);
+function showWinner(side){
+  document.getElementById('winner-text').textContent=(side==='left'?'🟡 左側':'🔵 右側')+' 獲勝！';
+  document.getElementById('winner-sub').textContent=`比分 ${st.lSets} : ${st.rSets}`;
+  document.getElementById('winner-overlay').classList.add('show');
 }
-function goFullscreen() {
-  const el = document.documentElement;
+function cooldown(side){
+  // Lock BOTH sides after any point — a rally is over, both players need to reset
+  ['left','right'].forEach(s=>{
+    const key=s==='left'?'cdL':'cdR';
+    const bar=document.getElementById(s==='left'?'cd-left':'cd-right');
+    st[key]=true;
+    bar.style.opacity='1';bar.style.transition='none';bar.style.width='100%';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      bar.style.transition=`width ${COOLDOWN}ms linear`;bar.style.width='0%';
+    }));
+    setTimeout(()=>{st[key]=false;bar.style.opacity='0';},COOLDOWN);
+  });
+}
+function goFullscreen(){
+  const el=document.documentElement;
   if(el.requestFullscreen) el.requestFullscreen();
   else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
 }
 document.addEventListener('fullscreenchange',()=>{
-  document.querySelector('.hud-btn.primary').textContent =
+  document.querySelector('.hud-btn.primary').textContent=
     document.fullscreenElement?'⛶ 離開全螢幕':'⛶ 全螢幕';
 });
-document.addEventListener('keydown', e=>{
-  if(e.key==='ArrowLeft')  addPoint('left');
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft') addPoint('left');
   if(e.key==='ArrowRight') addPoint('right');
   if(e.key==='z'||e.key==='Z') undoPoint();
   if(e.key==='f'||e.key==='F') goFullscreen();
-  if(e.key===' ') { if(setWinPending) advanceSet(); }
+  if(e.key==='v'||e.key==='V') toggleVoice();
+  if(e.key===' '){if(setWinPending)advanceSet();}
 });
 
-/* ── CONFETTI ── */
-const confettiCanvas = document.getElementById('confetti-canvas');
-const confettiCtx    = confettiCanvas.getContext('2d');
-let particles = [];
+/* ── V3: MediaPipe Gesture Recognizer ── */
+let mpCam=null, gestureRecognizer=null;
+const videoEl  = document.getElementById('video');
+const canvasEl = document.getElementById('canvas-overlay');
+const ctx      = canvasEl.getContext('2d');
+let gfL=0, gfR=0, frameCount=0;
+let recognizerReady = false;
 
-const EMOJIS = ['🎉','🎊','✨','🏓','⭐'];
-const COLORS  = ['#f59e0b','#60a5fa','#a855f7','#34d399','#fb7185','#fbbf24'];
+function framesNeeded(){ return [1,2,3,5,7][cfg.sens-1]; }
 
-function makeParticle(side) {
-  const w = confettiCanvas.width;
-  const h = confettiCanvas.height;
-  // Spawn from winner's half
-  const x = side==='left'
-    ? Math.random() * w * 0.5
-    : w * 0.5 + Math.random() * w * 0.5;
-  return {
-    x, y: -20,
-    vx: (Math.random()-0.5) * 6,
-    vy: Math.random() * 4 + 2,
-    rot: Math.random() * Math.PI * 2,
-    rotV: (Math.random()-0.5) * 0.2,
-    size: Math.random() * 18 + 12,
-    emoji: Math.random() < 0.4 ? EMOJIS[Math.floor(Math.random()*EMOJIS.length)] : null,
-    color: COLORS[Math.floor(Math.random()*COLORS.length)],
-    alpha: 1,
-    shape: ['rect','circle','triangle'][Math.floor(Math.random()*3)]
-  };
-}
+async function initGestureRecognizer() {
+  const { GestureRecognizer, FilesetResolver } =
+    await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/vision_bundle.mjs');
 
-function startConfetti(side) {
-  confettiCanvas.width  = window.innerWidth;
-  confettiCanvas.height = window.innerHeight;
-  confettiCanvas.classList.add('show');
-  particles = [];
-  for(let i=0;i<120;i++) {
-    const p = makeParticle(side);
-    p.y = -Math.random() * 200; // stagger start
-    particles.push(p);
-  }
-  let spawnTimer = 0;
-  let lastTime = performance.now();
+  const vision = await FilesetResolver.forVisionTasks(
+    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm'
+  );
 
-  function loop(now) {
-    const dt = Math.min((now - lastTime)/16, 3);
-    lastTime = now;
-    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-
-    // Spawn more particles for first 3s
-    spawnTimer += dt;
-    if(spawnTimer < 180 && particles.length < 250) {
-      for(let i=0;i<3;i++) particles.push(makeParticle(side));
-    }
-
-    particles.forEach(p => {
-      p.x  += p.vx * dt;
-      p.y  += p.vy * dt;
-      p.rot+= p.rotV * dt;
-      p.vy += 0.12 * dt; // gravity
-      p.vx *= 0.995;     // air drag
-      if(p.y > confettiCanvas.height * 0.75) p.alpha -= 0.02 * dt;
-
-      if(p.alpha <= 0) return;
-      confettiCtx.save();
-      confettiCtx.globalAlpha = Math.max(0, p.alpha);
-      confettiCtx.translate(p.x, p.y);
-      confettiCtx.rotate(p.rot);
-
-      if(p.emoji) {
-        confettiCtx.font = `${p.size}px serif`;
-        confettiCtx.fillText(p.emoji, -p.size/2, p.size/2);
-      } else {
-        confettiCtx.fillStyle = p.color;
-        if(p.shape==='rect') {
-          confettiCtx.fillRect(-p.size/2, -p.size/4, p.size, p.size/2);
-        } else if(p.shape==='circle') {
-          confettiCtx.beginPath();
-          confettiCtx.arc(0, 0, p.size/3, 0, Math.PI*2);
-          confettiCtx.fill();
-        } else {
-          confettiCtx.beginPath();
-          confettiCtx.moveTo(0, -p.size/2);
-          confettiCtx.lineTo(p.size/2, p.size/2);
-          confettiCtx.lineTo(-p.size/2, p.size/2);
-          confettiCtx.closePath();
-          confettiCtx.fill();
-        }
-      }
-      confettiCtx.restore();
-    });
-
-    particles = particles.filter(p => p.alpha > 0);
-    confettiAnim = requestAnimationFrame(loop);
-  }
-  confettiAnim = requestAnimationFrame(loop);
-}
-
-function stopConfetti() {
-  if(confettiAnim) { cancelAnimationFrame(confettiAnim); confettiAnim = null; }
-  confettiCanvas.classList.remove('show');
-  confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-  particles = [];
-}
-
-/* ── MEDIAPIPE + ROI ── */
-let mpCam = null;
-const videoEl   = document.getElementById('video');
-const canvasEl  = document.getElementById('canvas-overlay');
-const roiCanvas = document.getElementById('roi-canvas');
-const ctx       = canvasEl.getContext('2d');
-const roiCtx    = roiCanvas.getContext('2d');
-
-let handsLeft=null, handsRight=null;
-let gfL=0, gfR=0;
-const ROI_W=640, ROI_H=640;
-
-function framesNeeded() { return [1,2,3,5,7][cfg.sens-1]; }
-
-function isVSign(lm) {
-  const t=i=>lm[i], p=i=>lm[i-2];
-  return t(8).y<p(8).y && t(12).y<p(12).y
-      && t(16).y>p(16).y && t(20).y>p(20).y
-      && (Math.abs(t(8).x-t(12).x)>0.04||Math.abs(t(8).y-t(12).y)>0.04);
-}
-
-function initHands(onResultsCb) {
-  const h = new Hands({ locateFile: f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
-  h.setOptions({
-    maxNumHands: 2,
-    modelComplexity: 0,
-    minDetectionConfidence: 0.2,
+  gestureRecognizer = await GestureRecognizer.createFromOptions(vision, {
+    baseOptions: {
+      modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',
+      delegate: 'GPU'
+    },
+    runningMode: 'VIDEO',
+    numHands: 4,
+    minHandDetectionConfidence: 0.2,
+    minHandPresenceConfidence: 0.2,
     minTrackingConfidence: 0.2
   });
-  h.onResults(onResultsCb);
-  return h;
+
+  recognizerReady = true;
 }
 
-function onResultsLeft(results) {
-  updateBadge('left', results.multiHandLandmarks?.length>0);
-  if(!results.multiHandLandmarks?.length){ gfL=Math.max(0,gfL-1); return; }
-  let found=false;
-  results.multiHandLandmarks.forEach(lm=>{ if(isVSign(lm)) found=true; });
-  if(found) gfL++; else gfL=Math.max(0,gfL-1);
-  const fn=framesNeeded();
-  if(gfL>=fn && !st.cdL){ gfL=0; addPoint('left'); }
-  drawROILandmarks(results,'left');
-}
-function onResultsRight(results) {
-  updateBadge('right', results.multiHandLandmarks?.length>0);
-  if(!results.multiHandLandmarks?.length){ gfR=Math.max(0,gfR-1); return; }
-  let found=false;
-  results.multiHandLandmarks.forEach(lm=>{ if(isVSign(lm)) found=true; });
-  if(found) gfR++; else gfR=Math.max(0,gfR-1);
-  const fn=framesNeeded();
-  if(gfR>=fn && !st.cdR){ gfR=0; addPoint('right'); }
-  drawROILandmarks(results,'right');
+function isVictory(categoryName) {
+  // Victory = ✌️ 掌心朝前, Pointing_Up = ✌️ 側面/手背角度時的辨識結果
+  return categoryName === 'Victory'
+      || categoryName === 'Thumb_Up'
+      || categoryName === 'Pointing_Up';
 }
 
-function updateBadge(side, detected) {
-  document.getElementById(`roi-${side}-badge`).classList.toggle('active', detected);
-}
+function processGestureResults(results) {
+  if (!results || !results.gestures) return;
 
-function drawROILandmarks(results, side) {
-  if(!results.multiHandLandmarks?.length) return;
-  const vw=videoEl.videoWidth||1280, vh=videoEl.videoHeight||720;
-  canvasEl.width=vw; canvasEl.height=vh;
-  results.multiHandLandmarks.forEach(lm=>{
-    const mapped = lm.map(pt=>({
-      x: side==='left' ? 0.5+pt.x*0.5 : pt.x*0.5,
-      y: pt.y, z: pt.z
-    }));
-    const color = side==='left'?'#f59e0b':'#60a5fa';
-    drawConnectors(ctx, mapped, HAND_CONNECTIONS, {color:color+'55',lineWidth:2});
-    drawLandmarks(ctx, mapped, {color, lineWidth:1, radius:3});
+  canvasEl.width  = videoEl.videoWidth  || 1280;
+  canvasEl.height = videoEl.videoHeight || 720;
+
+  let foundLeft = false, foundRight = false;
+  const vw = canvasEl.width;
+
+  results.gestures.forEach((gestureList, i) => {
+    const landmarks = results.landmarks[i];
+    if (!landmarks) return;
+
+    // Determine which side based on wrist x position (raw video, mirrored display)
+    // raw video: left pixel = screen right, so wrist.x < 0.5 → screen right side
+    const wristX = landmarks[0].x;
+    const side = wristX < 0.5 ? 'right' : 'left';
+
+    const topGesture = gestureList[0]?.categoryName || '';
+    const isV = isVictory(topGesture);
+
+    if (side === 'left')  foundLeft  = isV;
+    if (side === 'right') foundRight = isV;
+
+    // Draw landmarks
+    const color = side === 'left' ? '#f59e0b' : '#60a5fa';
+    drawConnectors(ctx, landmarks, HAND_CONNECTIONS, {color: color+'55', lineWidth:2});
+    drawLandmarks(ctx, landmarks, {color, lineWidth:1, radius:3});
   });
+
+  // Update badges
+  document.getElementById('badge-left').classList.toggle('active',
+    results.gestures.some((_,i) => results.landmarks[i]?.[0].x >= 0.5));
+  document.getElementById('badge-right').classList.toggle('active',
+    results.gestures.some((_,i) => results.landmarks[i]?.[0].x < 0.5));
+
+  // Count consecutive victory frames
+  if (foundLeft)  gfL++; else gfL = Math.max(0, gfL-1);
+  if (foundRight) gfR++; else gfR = Math.max(0, gfR-1);
+
+  const fn = framesNeeded();
+  if (gfL >= fn && !st.cdL) { gfL = 0; addPoint('left'); }
+  if (gfR >= fn && !st.cdR) { gfR = 0; addPoint('right'); }
 }
 
-function extractROI(side) {
-  const vw=videoEl.videoWidth, vh=videoEl.videoHeight;
-  if(!vw||!vh) return;
-  roiCanvas.width=ROI_W; roiCanvas.height=ROI_H;
-  const srcX = side==='left' ? vw/2 : 0;
-  roiCtx.drawImage(videoEl, srcX, 0, vw/2, vh, 0, 0, ROI_W, ROI_H);
-}
-
-let frameCount=0;
 async function processFrame() {
-  if(!videoEl.videoWidth) return;
-  frameCount++;
-  if(frameCount%2===0) {
-    extractROI('left');
-    await handsLeft.send({image: roiCanvas});
-  } else {
-    extractROI('right');
-    await handsRight.send({image: roiCanvas});
-  }
+  if (!recognizerReady || !videoEl.videoWidth) return;
+  const nowMs = performance.now();
+  const results = gestureRecognizer.recognizeForVideo(videoEl, nowMs);
+  processGestureResults(results);
 }
 
 function initCamera() {
-  handsLeft  = initHands(onResultsLeft);
-  handsRight = initHands(onResultsRight);
+  initGestureRecognizer().catch(e => {
+    console.error('Gesture Recognizer init failed:', e);
+    document.getElementById('game-label').textContent = '模型載入失敗';
+  });
+
   mpCam = new Camera(videoEl, {
     onFrame: processFrame,
     width: 1280, height: 720,
     facingMode: 'user'
   });
-  mpCam.start().then(()=>{
+  mpCam.start().then(() => {
     document.getElementById('cam-dot').classList.add('on');
-  }).catch(()=>{
-    document.getElementById('game-label').textContent='鏡頭存取失敗';
+  }).catch(() => {
+    document.getElementById('game-label').textContent = '鏡頭存取失敗';
   });
 }
+
+/* ── ORIENTATION LOCK ── */
+let gameStarted = false;
+
+function lockOrientation() {
+  if (screen.orientation && screen.orientation.lock) {
+    screen.orientation.lock('landscape').catch(() => {});
+  }
+}
+
+function checkOrientation() {
+  if (!gameStarted) return; // only enforce after game starts
+  const isPortrait = window.innerHeight > window.innerWidth;
+  const overlay = document.getElementById('rotate-overlay');
+  overlay.classList.toggle('show', isPortrait);
+}
+
+window.addEventListener('resize', checkOrientation);
+window.addEventListener('orientationchange', checkOrientation);
+
 </script>
+
+<div id="rotate-overlay">
+  <div id="rotate-icon">📱</div>
+  <div id="rotate-text">請將手機轉為橫放</div>
+  <div id="rotate-sub">This app is designed for landscape mode</div>
+</div>
+
 </body>
 </html>
